@@ -1,0 +1,32 @@
+{
+  "repo": "eval-action-gate-local",
+  "package": "eval_action_gate_local",
+  "cli": "eval-action",
+  "company": "Statsig",
+  "title": "Eval Action Gate Local",
+  "tagline": "Offline bridge from AI eval regressions to feature-flag rollout decisions.",
+  "problem": "AI evals become valuable when they are connected to release gates, experiments, and customer impact.",
+  "project": "statsig-evals-action",
+  "plan_slug": "statsig",
+  "scenario": "prompt rollout",
+  "fixture_count": 180,
+  "clean_count": 45,
+  "metrics": [
+    "offline_eval_delta",
+    "online_metric_risk",
+    "rollout_gate_accuracy",
+    "segment_regression"
+  ],
+  "failure_modes": [
+    "prompt_regression",
+    "segment_harm",
+    "metric_mismatch",
+    "premature_rollout"
+  ],
+  "wow": "A prompt variant gets automatically routed to holdout, staged rollout, or rollback based on eval and experiment evidence.",
+  "sources": [
+    "https://docs.statsig.com/ai-evals/overview/",
+    "https://www.statsig.com/ai-tooling",
+    "https://statsig.com/"
+  ]
+}
