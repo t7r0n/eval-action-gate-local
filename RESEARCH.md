@@ -1,62 +1,51 @@
 # Research And Plan Review
 
-Company: Statsig
-Project: `statsig-evals-action`
+Project: `eval-rollout-switchyard`
 
 ## Refined Thesis
 
-AI evals become valuable when they are connected to release gates, experiments, and customer impact.
+AI-product teams need a disciplined path from offline evals to rollout decisions, especially when a prompt, tool spec, model, or guardrail changes in a pull request.
 
-The implementation is intentionally local and synthetic, but the test harness is shaped around the real operating question: can the proposed artifact create evidence a founder, CTO, or product leader would immediately recognize as useful?
+The implementation is intentionally local and synthetic, but the test harness is shaped around the real operating question: can the proposed artifact create evidence a founder, CTO, or product-engineering leader would immediately recognize as useful?
 
 ## Fresh Sources Checked
 
-- https://docs.statsig.com/ai-evals/overview/
-- https://www.statsig.com/ai-tooling
-- https://statsig.com/
+- Public AI evaluation and rollout-control patterns.
+- Local synthetic prompt-rollout fixture model.
 
 ## Plan Excerpt Used
 
 ## The Gap
 
-Statsig's **AI Evals** product is the right idea executed for one ergonomic surface — the dashboard plus a Node SDK. But the *unit of work* that AI-product teams actually iterate in is a **pull request changing a prompt, a tool spec, a model name, or a guardrail**. There is no Statsig-native, **`git push` → `statsig evals` → annotated PR comment** loop. The docs describe the offline → online ladder ([offline-vs-online-evals perspective](https://www.statsig.com/perspectives/offline-vs-online-evals)) but the *enforcement point* — a CI gate that fails a PR when a prompt change degrades a curated test set or shifts the LLM-judge distribution — does not exist as a shipped open-source artifact. Today the team running Anthropic, OpenAI, Notion, Brex, Microsoft, Atlassian, EA on Statsig has to wire their own GitHub Action against `@statsig/node-ai`, re-implement the offline harness, and parse JSON results to a PR comment. That's the seam to close.
+Offline evals often live in notebooks or dashboards, while production rollouts happen through feature flags, config changes, and pull requests. The missing artifact is a local switchyard that turns evaluation deltas into release decisions: pass, block, shadow, ramp, or request more evidence.
 
-## The Project — `statsig-evals-action`
+Teams need one place where prompt regressions, judge drift, golden-set failures, traffic-shadow anomalies, and rollout thresholds become a concrete decision receipt. Otherwise every AI change asks reviewers to connect test output, telemetry, and release policy by hand.
 
-> A first-party GitHub Action that turns every PR touching a Statsig **Prompt**, **AI Config**, or eval dataset into a quantitative review — with shadow-online dry-runs against production traffic before the merge button lights up.
+## The Project - `eval-rollout-switchyard`
 
-1. **What it is.** A composite GitHub Action plus a thin Rust CLI (`statsig-evals`) that (a) discovers prompt + dataset changes in a PR diff, (b) runs the affected **offline evals** through `@statsig/node-ai` against the changed prompt, (c) optionally runs a **shadow-online eval** against a 24-hour replay of production exposures fetched from `statsig_forwarded_exposures`, and (d) posts a single, opinionated PR comment with a verdict, deltas vs. baseline, and a Statsig deep-link.
-2. **Why it solves the gap.** The product surface Statsig already ships — *prompt versions, offline test sets, LLM-as-judge graders, online shadow evals* ([LLM-as-a-judge methodology](https://www.statsig.com/perspectives/llm-judge-methodology), [AI Evals overview](https://docs.statsig.com/ai-evals/overview)) — becomes a **policy** that PRs must satisfy. The "test-ship-learn loop" Statsig argues is essential for AI products turns into a literal gate. It maps to the post-acquisition roadmap: shipping AI features at OpenAI velocity demands eval-as-CI, and Raji's customer list (Notion, Brex, Microsoft, Atlassian, EA) all run GitHub PR workflows.
-3. **The "wow" moment.** Open a PR that changes a prompt one word. 90 seconds later the Action posts: *"3 of 4 offline evals improved (+4.2 average judge score). 1 regressed: `refund_tone_v2` dropped 11.8% on test set `support_q4_25` — top failing example: '...'. Shadow-online (24h, 18,422 production exposures, p=0.03) shows -2.1% on `resolved_first_turn`. **Verdict: BLOCK.**"* That comment, with a Statsig deep-link, is the artifact a CEO screenshots.
+> A local eval-to-rollout gate that converts prompt and agent-change evidence into deterministic rollout decisions with replayable receipts.
 
-## Prototype Plan (the shippable demo)
+**What it is.** A deterministic CLI, fixture generator, analysis engine, dashboard, benchmark, and evidence-pack exporter. It models prompt rollout cases, offline eval deltas, judge-distribution drift, regression examples, and rollout policy outcomes.
 
-**Surface a user invokes:**
+**Why it solves the gap.** Three vectors:
 
-```yaml
-# .github/workflows/statsig-evals.yml
-- uses: statsig-io/evals-action@v0
-  with:
-    statsig-server-key: ${{ secrets.STATSIG_SERVER_KEY }}
-    shadow-online: true
-    warehouse: snowflake
-```
+1. **Decision receipts.** Each rollout verdict includes the exact eval evidence and policy reason.
+2. **PR-friendly framing.** The output is shaped for review: changed surface, metric deltas, top failures, and recommendation.
+3. **Replayable governance.** The entire path is synthetic and local, so a team can validate the gate without production data or hosted services.
 
-**Five demo inputs (build a public demo repo `statsig-io/evals-action-demo`):**
-1. PR that fixes a typo in `support_v3` prompt → expect **PASS**, no regressions.
-2. PR that rewrites tone of `refund_v2` → expect **WARN** with one failing grader.
-3. PR that swaps the LLM from `gpt-4o-mini` → `gpt-4o` on `summarize_v1` → expect **PASS** + cost annotation.
-4. PR that *adds* 20 examples to the `support_q4_25` dataset → expect **BASELINE-UPDATE** comment, not a block.
-5. PR that introduces a guardrail jailbreak unintentionally → expect **BLOCK** with the failing example quoted.
+**The demonstration moment.** A one-word prompt change improves three eval slices but regresses a critical support case. The dashboard marks the rollout as blocked, shows the failing example and judge drift, and emits a compact receipt a reviewer can inspect.
 
-**Expected output:** a single PR review comment (markdown table) + a Statsig run record visible in the Console.
+## Prototype Plan
 
-**Metrics to prove it works:**
-- p95 wall-clock on a typical PR: < 90s for offline-only, < 6m for shadow-online (24h replay, 100k exposures).
-- False-block rate on 50 historical no-op PRs: < 2%.
-- True-block rate on 20 manually-crafted regressions: > 90%.
-- Cost per PR run: < $0.40 in judge tokens at default config.
-
+- **Fixture generator:** deterministic clean and degraded prompt-rollout cases.
+- **Evaluator:** scores eval regression, judge drift, rollout risk, and evidence completeness.
+- **Dashboard:** visualizes decision distribution, top failure modes, metric means, and blocked rollouts.
+- **Evidence pack:** Markdown plus zipped artifacts for portable review.
+- **What I measure:**
+  - Eval regression detection.
+  - Judge drift.
+  - Rollout risk.
+  - Evidence completeness.
 
 ## Build Acceptance Criteria
 

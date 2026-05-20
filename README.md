@@ -10,7 +10,7 @@ Offline bridge from AI eval regressions to feature-flag rollout decisions.
 
 ## Signal design
 
-- Compiles 180 replayable `prompt rollout` fixtures that make the `statsig-evals-action` assumptions observable.
+- Compiles 180 replayable `prompt rollout` fixtures that make the `eval-rollout-switchyard` assumptions observable.
 - Treats `offline_eval_delta`, `online_metric_risk`, `rollout_gate_accuracy`, and `segment_regression` as release gates, not dashboard decoration.
 - Plants degraded cases for `prompt_regression`, `segment_harm`, `metric_mismatch`, and `premature_rollout` and checks whether the harness catches them.
 - Exports the `Eval Action Gate Local` run as structured reports, static HTML, benchmark numbers, and a shareable package.

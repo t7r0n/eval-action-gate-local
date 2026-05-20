@@ -4,7 +4,7 @@ Status: complete for the local public release.
 
 ## Scope
 
-- Local CLI and JSONL tool loop for `statsig-evals-action`.
+- Local CLI and JSONL tool loop for `eval-rollout-switchyard`.
 - Deterministic synthetic fixture generation.
 - Static dashboard and demo-pack outputs.
 - Project-local files only.
@@ -23,4 +23,4 @@ No reportable security findings were identified for the public release.
 
 ## Residual Risk
 
-This is a local prototype, not a production integration with Statsig. A production version would need authentication, tenant isolation, rate limits, formal privacy review, logging policy, and validation against private ground truth.
+This is a local prototype, not a production evaluation-platform integration. A production version would need authentication, tenant isolation, rate limits, formal privacy review, logging policy, and validation against private ground truth.
